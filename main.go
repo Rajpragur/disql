@@ -8,14 +8,14 @@ import (
 )
 
 func main() {
-	fmt.Println("DistKV v0.1.0 — LSM-Tree Key-Value Store")
+	fmt.Println("disql v0.1.0 — LSM-Tree Key-Value Store")
 	fmt.Println("Type commands: PUT key value, GET key, DEL key, SCAN start end, STATS, QUIT")
 	fmt.Println()
 
-	// Use ~/.distkv for persistent storage, or ./data for testing
+	// Use ~/.disql for persistent storage, or ./data for testing
 	dataDir := "./data"
 	if home, err := os.UserHomeDir(); err == nil {
-		dataDir = home + "/.distkv"
+		dataDir = home + "/.disql"
 	}
 
 	config := Config{
@@ -36,18 +36,18 @@ func main() {
 	}()
 
 	scanner := bufio.NewScanner(os.Stdin)
-	fmt.Print("distkv> ")
+	fmt.Print("disql> ")
 
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
-			fmt.Print("distkv> ")
+			fmt.Print("disql> ")
 			continue
 		}
 
 		parts := strings.Fields(line)
 		if len(parts) == 0 {
-			fmt.Print("distkv> ")
+			fmt.Print("disql> ")
 			continue
 		}
 
@@ -140,6 +140,6 @@ func main() {
 			fmt.Printf("Unknown command: %s (type HELP)\n", parts[0])
 		}
 
-		fmt.Print("distkv> ")
+		fmt.Print("disql> ")
 	}
 }

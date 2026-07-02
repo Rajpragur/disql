@@ -1,4 +1,4 @@
-# distql
+# disql
 
 A key-value storage engine built from scratch in Go. Uses an LSM-tree (log-structured merge-tree) — the same architecture powering RocksDB, LevelDB, and Cassandra.
 
@@ -18,25 +18,25 @@ Zero external dependencies.
 ## Quick start
 
 ```bash
-go build -o distkv .
-./distkv
+go build -o disql .
+./disql
 ```
 
 ```
-distkv> PUT name Alice
+disql> PUT name Alice
 OK
-distkv> GET name
+disql> GET name
 "Alice"
-distkv> SCAN a z
+disql> SCAN a z
 name  "Alice"
 (1 rows)
-distkv> STATS
+disql> STATS
 Active memtable:   1 entries, 12 bytes
 SSTables:          0 files, 0 total entries
-distkv> QUIT
+disql> QUIT
 ```
 
-Data persists to `~/.distkv/` across restarts.
+Data persists to `~/.disql/` across restarts.
 
 ## Test
 

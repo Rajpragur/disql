@@ -10,5 +10,5 @@
 //
 // Usage:
 //
-//	go build -o distkv . && ./distkv
+//	go build -o disql . && ./disql
 package main
