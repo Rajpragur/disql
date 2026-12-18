@@ -8,6 +8,13 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "bench" {
+		if err := runBench(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	fmt.Println("disql v0.1.0 — LSM-Tree Key-Value Store")
 	fmt.Println("Type commands: PUT key value, GET key, DEL key, SCAN start end, STATS, QUIT")
 	fmt.Println()

@@ -13,7 +13,10 @@ Zero external dependencies.
 | **Bloom filter** | Probabilistic "definitely not here" check. Skips SSTable reads. |
 | **Write-ahead log** | Crash recovery via sequential append + fsync. CRC per entry. |
 | **Compaction** | Merges SSTables, deduplicates, drops tombstones. |
-| **LSM engine** | Wires everything together. Put, Get, Delete, Scan. |
+| **LSM engine** | Put, Get, Delete, Scan, atomic write batches, MVCC snapshots. |
+| **Manifest** | Authoritative live SSTable set; tmp-write, fsync, rename, dir-sync, manifest publish, then delete replaced files. Orphans cleaned, missing live files error. |
+| **MVCC** | Internal key (key asc, commit seq desc, ordinal desc); snapshots read newest version at or before their seq across flush/compaction. |
+| **Block cache + metrics** | Bounded LRU SSTable block cache; flush/compaction/WAL-sync/cache counters via `Metrics()`. |
 
 ## Quick start
 
@@ -41,19 +44,13 @@ Data persists to `~/.disql/` across restarts.
 ## Test
 
 ```bash
-go test -v              # 33 tests
+go test -v              # 46 tests
 go test -bench=. -benchmem  # Benchmarks
 ```
 
-## Benchmarks (Apple M4)
+## Benchmarks
 
-| Op | Time |
-|---|---|
-| Memtable Put | 430 ns |
-| Memtable Get | 325 ns |
-| Bloom Add | 168 ns |
-| SSTable Write (per entry) | 245 ns |
-| SSTable Get (from disk) | 46 µs |
+See [BENCHMARKS.md](BENCHMARKS.md) for methodology, environment, median-of-5 results with p50/p95/p99, and raw JSON. Run: `go run . bench`.
 
 ## Project structure
 
@@ -65,6 +62,8 @@ go test -bench=. -benchmem  # Benchmarks
 ├── sstable.go           # On-disk file format
 ├── wal.go               # Write-ahead log
 ├── compaction.go        # Merge + dedup
+├── manifest.go          # Manifest, batches, snapshots, cache, metrics
+├── bench.go             # Reproducible benchmark harness (`go run . bench`)
 ├── lsm.go               # Main engine
 ├── bench_test.go        # Benchmarks
 └── *_test.go            # Tests

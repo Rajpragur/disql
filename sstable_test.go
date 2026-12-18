@@ -38,17 +38,17 @@ func TestSSTableWriteRead(t *testing.T) {
 
 	// Test Get for each entry
 	tests := []struct {
-		key      string
-		wantOK   bool
-		wantVal  string
+		key     string
+		wantOK  bool
+		wantVal string
 	}{
 		{"apple", true, "red"},
 		{"banana", true, "yellow"},
 		{"cherry", true, "red"},
-		{"durian", false, ""},       // not in SSTable
-		{"aardvark", false, ""},     // before first key
-		{"zebra", false, ""},        // after last key
-		{"apricot", false, ""},      // between apple and banana
+		{"durian", false, ""},   // not in SSTable
+		{"aardvark", false, ""}, // before first key
+		{"zebra", false, ""},    // after last key
+		{"apricot", false, ""},  // between apple and banana
 	}
 
 	for _, tc := range tests {

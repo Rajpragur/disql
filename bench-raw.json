@@ -1,0 +1,74 @@
+{
+ "arch": "amd64",
+ "cpus": 4,
+ "dataset_keys": 5000,
+ "go_version": "go1.23.4",
+ "key_bytes": 16,
+ "os": "linux",
+ "reps": 5,
+ "results": [
+  {
+   "workload": "durable_batch32_write",
+   "ops": 5024,
+   "median_ops_per_sec": 110561.43134448708,
+   "min_ops_per_sec": 106642.6754609515,
+   "max_ops_per_sec": 134931.8169976489,
+   "median_p50_us": 1.05,
+   "median_p95_us": 6.834,
+   "median_p99_us": 40.275
+  },
+  {
+   "workload": "durable_single_write",
+   "ops": 2000,
+   "median_ops_per_sec": 73223.32748767102,
+   "min_ops_per_sec": 43446.109803829735,
+   "max_ops_per_sec": 80126.94993439807,
+   "median_p50_us": 4.427,
+   "median_p95_us": 6.44,
+   "median_p99_us": 20.601
+  },
+  {
+   "workload": "nondurable_write",
+   "ops": 5000,
+   "median_ops_per_sec": 89678.53509467236,
+   "min_ops_per_sec": 87367.08016107834,
+   "max_ops_per_sec": 99493.67271978213,
+   "median_p50_us": 3.696,
+   "median_p95_us": 5.918,
+   "median_p99_us": 15.894
+  },
+  {
+   "workload": "point_read_hit",
+   "ops": 5000,
+   "median_ops_per_sec": 98124.3472155146,
+   "min_ops_per_sec": 84096.1357421965,
+   "max_ops_per_sec": 107036.44991435907,
+   "median_p50_us": 7.251,
+   "median_p95_us": 26.229,
+   "median_p99_us": 72.259
+  },
+  {
+   "workload": "mixed_80read_20write",
+   "ops": 5000,
+   "median_ops_per_sec": 89513.51659471392,
+   "min_ops_per_sec": 82790.10605247004,
+   "max_ops_per_sec": 94074.44984226912,
+   "median_p50_us": 7.321,
+   "median_p95_us": 24.697,
+   "median_p99_us": 91.037
+  },
+  {
+   "workload": "scan_100",
+   "ops": 50000,
+   "median_ops_per_sec": 404924.9925447235,
+   "min_ops_per_sec": 355216.69966345635,
+   "max_ops_per_sec": 502898.93577030115,
+   "median_p50_us": 71.077,
+   "median_p95_us": 1130.035,
+   "median_p99_us": 1968.533
+  }
+ ],
+ "seed": 42,
+ "value_bytes": 256,
+ "warmup_reps": 1
+}

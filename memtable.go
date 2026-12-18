@@ -1,16 +1,31 @@
 package main
 
 import (
-	"sync"
 	"fmt"
 	"math/rand"
+	"sync"
 )
 
 type Entry struct {
-	Key string
-	Value []byte
-	Timestamp uint64
-	Deleted bool
+	Key       string
+	Value     []byte
+	Timestamp uint64 // commit sequence
+	Ordinal   uint32
+	Deleted   bool
+}
+
+// lessEntry orders internal keys: user key asc, seq desc, ordinal desc.
+func lessEntry(a, b Entry) bool {
+	if a.Key != b.Key {
+		return a.Key < b.Key
+	}
+	if a.Timestamp != b.Timestamp {
+		return a.Timestamp > b.Timestamp
+	}
+	return a.Ordinal > b.Ordinal
+}
+func sameVersion(a, b Entry) bool {
+	return a.Key == b.Key && a.Timestamp == b.Timestamp && a.Ordinal == b.Ordinal
 }
 
 type skipListNode struct {
@@ -20,7 +35,7 @@ type skipListNode struct {
 
 func newSkipListNode(entry Entry, height int) *skipListNode {
 	return &skipListNode{
-		entry: entry,
+		entry:   entry,
 		forward: make([]*skipListNode, height),
 	}
 }
@@ -37,102 +52,66 @@ func randomHeight() int {
 }
 
 type Memtable struct {
-	mu sync.RWMutex
-	head *skipListNode
-	level int
-	size int
+	mu     sync.RWMutex
+	head   *skipListNode
+	level  int
+	size   int
 	frozen bool
 }
 
 func NewMemtable() *Memtable {
-	head := newSkipListNode(Entry{},maxLevel)
+	head := newSkipListNode(Entry{}, maxLevel)
 	return &Memtable{
-		head: head,
+		head:  head,
 		level: 0,
 	}
 }
 
-func(m *Memtable) Get(key string) (Entry,bool) {
+func (m *Memtable) Get(key string) (Entry, bool) { return m.GetAt(key, ^uint64(0)) }
+func (m *Memtable) GetAt(key string, seq uint64) (Entry, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	current := m.head
-	for i := m.level ; i >= 0 ; i-- {
-		for current.forward[i]!=nil && current.forward[i].entry.Key < key {
-			current = current.forward[i]
-		}
-	}
-	candidate := current.forward[0]
-	if candidate != nil && candidate.entry.Key == key {
-		return candidate.entry, true
-	}
-	return Entry{}, false
-}
-
-func(m* Memtable) Put(key string, value []byte , ts uint64) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if m.frozen {
-		return
-	}
-	entry := Entry{Key:key,Value:value,Timestamp:ts,Deleted:false}
-	update := make([]*skipListNode, maxLevel)
-	current := m.head
-	for i := m.level ; i >= 0 ; i-- {
-		for current.forward[i]!=nil && current.forward[i].entry.Key < key {
-			current = current.forward[i]
-		}
-		update[i] = current
-	}
-	candidate := current.forward[0]
-	if candidate != nil && candidate.entry.Key == key {
-		old := candidate.entry
-		m.size -= len(old.Key) + len(old.Value)
-		m.size += len(key) + len(value)
-		candidate.entry = entry
-		return
-	}
-	height := randomHeight()
-	newNode := newSkipListNode(entry,height)
-	if height-1 > m.level {
-		for i := m.level + 1; i < height; i++ {
-			update[i] = m.head
-		}
-		m.level = height - 1 // Update the skip list's max level
-	}
-	for i := 0; i < height; i++ {
-		newNode.forward[i] = update[i].forward[i]
-		update[i].forward[i] = newNode
-	}
-	m.size += len(key) + len(value)
-}
-
-func (m* Memtable) Delete(key string, ts uint64) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.frozen {
-		return;
-	}
-	entry := Entry{Key: key, Timestamp: ts, Deleted: true}
-	update := make([]*skipListNode, maxLevel)
-	current := m.head
-
 	for i := m.level; i >= 0; i-- {
 		for current.forward[i] != nil && current.forward[i].entry.Key < key {
 			current = current.forward[i]
 		}
+	}
+	for c := current.forward[0]; c != nil && c.entry.Key == key; c = c.forward[0] {
+		if c.entry.Timestamp <= seq {
+			return c.entry, true
+		}
+	}
+	return Entry{}, false
+}
+
+func (m *Memtable) Put(key string, value []byte, ts uint64) {
+	m.insert(Entry{Key: key, Value: append([]byte(nil), value...), Timestamp: ts})
+}
+func (m *Memtable) PutEntry(e Entry) { m.insert(e) }
+func (m *Memtable) insert(entry Entry) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.frozen {
+		return
+	}
+	update := make([]*skipListNode, maxLevel)
+	current := m.head
+	for i := m.level; i >= 0; i-- {
+		for current.forward[i] != nil && lessEntry(current.forward[i].entry, entry) {
+			current = current.forward[i]
+		}
 		update[i] = current
 	}
-	candidate := current.forward[0]
-	if candidate != nil && candidate.entry.Key == key {
-		old := candidate.entry
-		m.size -= len(old.Key) + len(old.Value)
-		m.size += len(key)
-		candidate.entry = entry
+	cand := current.forward[0]
+	if cand != nil && sameVersion(cand.entry, entry) {
+		m.size -= len(cand.entry.Key) + len(cand.entry.Value)
+		m.size += len(entry.Key) + len(entry.Value)
+		cand.entry = entry
 		return
 	}
 	height := randomHeight()
-	newNode := newSkipListNode(entry, height)
+	node := newSkipListNode(entry, height)
 	if height-1 > m.level {
 		for i := m.level + 1; i < height; i++ {
 			update[i] = m.head
@@ -140,10 +119,14 @@ func (m* Memtable) Delete(key string, ts uint64) {
 		m.level = height - 1
 	}
 	for i := 0; i < height; i++ {
-		newNode.forward[i] = update[i].forward[i]
-		update[i].forward[i] = newNode
+		node.forward[i] = update[i].forward[i]
+		update[i].forward[i] = node
 	}
-	m.size += len(key)
+	m.size += len(entry.Key) + len(entry.Value)
+}
+
+func (m *Memtable) Delete(key string, ts uint64) {
+	m.insert(Entry{Key: key, Timestamp: ts, Deleted: true})
 }
 
 func (m *Memtable) Size() int {
